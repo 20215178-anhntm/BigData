@@ -2,6 +2,7 @@
 import time
 from json import dumps
 from kafka import KafkaProducer
+from kafka.errors import KafkaError
 import configparser
 import praw
 import threading
@@ -19,14 +20,18 @@ class RedditProducer:
 
         self.subreddit_list = subreddit_list
         self.reddit = self.__get_reddit_client__(cred_file)
-        self.producer = KafkaProducer(bootstrap_servers=['kafka:9092'],
-                                      value_serializer=lambda x:
-                                      dumps(x).encode('utf-8')
-                                      #security_protocol='SASL_PLAINTEXT',
-                                       # sasl_mechanism='PLAIN',
-                                        #sasl_plain_username='user1',
-                                        #sasl_plain_password='qi8eMBKUW5'
-                                      )
+        # self.producer = KafkaProducer(bootstrap_servers=['kafka:9092'],
+        #                               value_serializer=lambda x:
+        #                               dumps(x).encode('utf-8')
+        #                               #security_protocol='SASL_PLAINTEXT',
+        #                                # sasl_mechanism='PLAIN',
+        #                                 #sasl_plain_username='user1',
+        #                                 #sasl_plain_password='qi8eMBKUW5'
+        #                               )
+        self.producer = KafkaProducer(
+            bootstrap_servers=['localhost:9092'],
+            value_serializer=lambda x: dumps(x).encode('utf-8')
+        )
         if self.producer is not None:
             print("Producer is inited successfully")
 

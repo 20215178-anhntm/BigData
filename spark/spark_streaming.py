@@ -35,7 +35,7 @@ spark = (
     SparkSession
         .builder
         .appName("spark_streaming")
-        .master("spark://spark-master-svc:7077")
+        .master("spark://spark-master:7077")
         .config("spark.cassandra.connection.host", "cassandra")
         .config("spark.cassandra.connection.port", "9042")
         .config("spark.cassandra.output.consistency.level", "QUORUM")
@@ -44,7 +44,7 @@ spark = (
         .getOrCreate()
 )
 
-KAFKA_BOOTSTRAP_SERVERS = "kafka:9092"
+KAFKA_BOOTSTRAP_SERVERS = "broker:29092"
 KAFKA_TOPIC = "redditcomments"
 KAFKA_USERNAME = "user1"    # username của bạn
 KAFKA_PASSWORD = "O39vfGtiuG"    # password của bạn

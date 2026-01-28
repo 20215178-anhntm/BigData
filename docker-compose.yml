@@ -57,7 +57,7 @@ services:
 
   spark-master:
     container_name: spark-master
-    image: bitnami/spark:latest
+    image: bitnamilegacy/spark:3.5.0-debian-11-r18
     command: >
       bash -c "pip install pyspark nltk && python3 -m nltk.downloader -d /tmp/nltk_data vader_lexicon &&\
       bin/spark-class org.apache.spark.deploy.master.Master"
@@ -73,7 +73,7 @@ services:
       - reddit-streaming
   spark-worker:
     container_name: spark-worker
-    image: bitnami/spark:latest
+    image: bitnamilegacy/spark:3.5.0-debian-11-r18
     command: >
       bash -c "pip install pyspark nltk && python3 -m nltk.downloader -d /tmp/nltk_data vader_lexicon &&\
       bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077"
