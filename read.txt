@@ -1,0 +1,25 @@
+docker network create airflow-kafka
+
+docker-compose up -d
+
+docker exec -it kafka1 kafka-topics.sh \
+    --create \
+    --bootstrap-server kafka1:9092 \
+    --topic reddit_data \
+    --partitions 3 \
+    --replication-factor 2
+
+install pgadmin 4
+regist db 
+dbname = "reddit-data"  
+user = "postgres"          
+password = "postgres"      
+host = "localhost"    
+
+python scripts/create_table.py
+
+docker build -f spark/Dockerfile -t reddit-consumer/spark:latest .
+
+echo -e "AIRFLOW_UID=$(id -u)" > .env
+
+docker compose -f docker-compose-airflow.yaml up -d
