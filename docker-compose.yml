@@ -58,9 +58,6 @@ services:
   spark-master:
     container_name: spark-master
     image: bitnamilegacy/spark:3.5.0-debian-11-r18
-    command: >
-      bash -c "pip install pyspark nltk && python3 -m nltk.downloader -d /tmp/nltk_data vader_lexicon &&\
-      bin/spark-class org.apache.spark.deploy.master.Master"
     ports:
       - "9090:8080"
       - "7077:7077"
@@ -68,15 +65,13 @@ services:
       - ./spark:/opt/spark/data
       - ./jars:/opt/spark/jars
     environment:
+      SPARK_MODE: master
       NLTK_DATA: /tmp/nltk_data
     networks:
       - reddit-streaming
   spark-worker:
     container_name: spark-worker
     image: bitnamilegacy/spark:3.5.0-debian-11-r18
-    command: >
-      bash -c "pip install pyspark nltk && python3 -m nltk.downloader -d /tmp/nltk_data vader_lexicon &&\
-      bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077"
     depends_on:
       - spark-master
     environment:
@@ -113,6 +108,11 @@ services:
     environment:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/dashboard.json
+    volumes:
+      - ./grafana/config/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./grafana/config/dashboard.yaml:/etc/grafana/provisioning/dashboards/dashboard.yaml:ro
+      - ./grafana/config/cassandra.yaml:/etc/grafana/provisioning/datasources/cassandra.yaml:ro
+      - ./grafana/config/dashboards:/var/lib/grafana/dashboards:ro
     networks:
       - reddit-streaming
   kafdrop:

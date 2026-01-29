@@ -4,6 +4,7 @@ from pyspark.sql.types import StringType, StructType, StructField, IntegerType, 
 from nltk.sentiment import SentimentIntensityAnalyzer
 import nltk
 import uuid
+import re
 
 
 def analyze_sentiment(text):
@@ -12,6 +13,31 @@ def analyze_sentiment(text):
     return sentiment['compound']
 
 sentiment_udf = F.udf(analyze_sentiment, FloatType())
+
+
+def detect_country(text):
+    if not text:
+        return None
+    text_lower = text.lower()
+    countries = {
+        'china': ['china', 'chinese', 'beijing', 'shanghai'],
+        'vietnam': ['vietnam', 'vietnamese', 'hanoi', 'saigon'],
+        'usa': ['usa', 'america', 'american', 'united states'],
+        'uk': ['uk', 'britain', 'british', 'england', 'london'],
+        'japan': ['japan', 'japanese', 'tokyo'],
+        'korea': ['korea', 'korean', 'seoul'],
+        'india': ['india', 'indian', 'delhi', 'mumbai'],
+        'russia': ['russia', 'russian', 'moscow'],
+        'france': ['france', 'french', 'paris'],
+        'germany': ['germany', 'german', 'berlin']
+    }
+    for country, keywords in countries.items():
+        for keyword in keywords:
+            if re.search(r'\b' + keyword + r'\b', text_lower):
+                return country
+    return None
+
+country_udf = F.udf(detect_country, StringType())
 
 
 def make_uuid():
@@ -79,9 +105,11 @@ output_df = (
     .drop("timestamp")
 )
 
-# add sentiment score
+# add sentiment score and country detection
 output_df = output_df.withColumn(
     'sentiment_score', sentiment_udf(output_df['body'])
+).withColumn(
+    'country', country_udf(output_df['body'])
 )
 
 # https://stackoverflow.com/questions/64922560/pyspark-and-kafka-set-are-gone-some-data-may-have-been-missed
@@ -107,6 +135,22 @@ summary_df.writeStream.trigger(processingTime="5 seconds") \
         lambda batchDF, batchID: batchDF.write.format("org.apache.spark.sql.cassandra") \
             .option("checkpointLocation", "/tmp/check_point/") \
             .options(table="subreddit_sentiment_avg", keyspace="reddit") \
+            .mode("append").save()
+    ).outputMode("update").start()
+
+# adding country sentiment aggregation
+country_df = output_df.filter(F.col("country").isNotNull()) \
+    .withWatermark("ingest_timestamp", "1 minute") \
+    .groupBy("country") \
+    .agg(F.avg("sentiment_score").alias("sentiment_score_avg")) \
+    .withColumn("uuid", make_uuid()) \
+    .withColumn("ingest_timestamp", F.current_timestamp())
+
+country_df.writeStream.trigger(processingTime="5 seconds") \
+    .foreachBatch(
+        lambda batchDF, batchID: batchDF.write.format("org.apache.spark.sql.cassandra") \
+            .option("checkpointLocation", "/tmp/check_point_country/") \
+            .options(table="country_sentiment_avg", keyspace="reddit") \
             .mode("append").save()
     ).outputMode("update").start()
 
